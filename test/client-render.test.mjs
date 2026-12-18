@@ -35,8 +35,13 @@ const sandbox = {
     },
     console,
   },
+  fetch: async (path, opts) => {
+    requests.push({ path, opts })
+    return { ok: true, json: async () => ({ tools: [], packs: [] }) }
+  },
   console,
 }
+const requests = []
 vm.createContext(sandbox)
 vm.runInContext(source, sandbox, { filename: 'client.js' })
 
@@ -169,6 +174,33 @@ check('settings button is first', headerButtons.length === 4 && textOf(headerBut
 check('new-pack button comes before new-tool', headerButtons.length === 4 && textOf(headerButtons[2]) === 'page.createPack', headerButtons.map(textOf).join('|'))
 check('new-tool button is last', textOf(headerButtons[headerButtons.length - 1]) === 'page.create')
 check('primary button carries the inverse label class', cls(headerButtons[headerButtons.length - 1]) === 'cts-primary')
+check('studio shows the Python tools page without a connectors tab', collect(pageTree, (node) => node.props?.role === 'tablist').length === 0)
+
+// Exercise the same Client registration and API binding used by the Web shell.
+const registrations = []
+const cleanups = []
+captured.apply({
+  get: (key) => (key === 'locale' ? locale : undefined),
+  effect: (effect) => cleanups.push(effect()),
+  slots: {
+    inject: (_name, effect) => effect(),
+    register: (options, component) => {
+      const registration = { options, component }
+      registrations.push(registration)
+      return () => registrations.splice(registrations.indexOf(registration), 1)
+    },
+  },
+})
+const sidebar = registrations.find(({ options }) => options.name === 'sidebar.panellist')
+const main = registrations.find(({ options }) => options.name === 'main')
+check('sidebar panel id matches the main slot key', sidebar?.options.id === 'custom-tool-studio' && main?.options.key === sidebar.options.id)
+check('main slot renders StudioPage', main?.component === StudioPage)
+const mountedApi = main?.options.inject()?.api
+await mountedApi?.list()
+check('mounted studio reads the Python tools route', requests.length === 1 && requests[0].path === 'api/custom-tool-studio/list' && requests[0].opts.method === 'GET')
+check('mounted studio no longer exposes MCP calls', mountedApi !== undefined && !Object.getOwnPropertyNames(Object.getPrototypeOf(mountedApi)).some((name) => /^mcp/i.test(name)))
+for (const cleanup of cleanups.reverse()) cleanup()
+check('plugin disposal removes its Client registrations', registrations.length === 0)
 
 // --- grouping --------------------------------------------------------------
 const toolA = { id: 't_a', name: 'tool_a', description: 'A', enabled: true, dangerous: false }

@@ -9,7 +9,7 @@
 
 保存后的工具会立刻注册成真正的 DSH 工具（不需要重启 DSH），模型下一轮就能调用。所有数据只存在本机 `%DSH_HOME%\custom-tools`，不会上传。
 
-> 仓库（公开）：<https://github.com/xtt-xt/dsh-custom-tool-studio> · MIT · 当前版本 1.3.2
+> 仓库（公开）：<https://github.com/xtt-xt/dsh-custom-tool-studio> · MIT · 开发版本 1.4.0（未发布）
 
 ---
 
@@ -23,6 +23,7 @@
 6. [AI 侧工具 `custom_tool_manage`](#6-ai-侧工具-custom_tool_manage)
 7. [数据存放位置](#7-数据存放位置)
 8. [安装 / 验证 / 卸载](#8-安装--验证--卸载)
+   - [从曾内建 MCP 的开发版升级](#85-从曾内建-mcp-的开发版升级)
 9. [一键恢复脚本](#9-一键恢复脚本)
 10. [故障排查](#10-故障排查)
 11. [文件清单](#11-文件清单)
@@ -39,10 +40,10 @@
 | 危险工具 | 标记后**每次执行前**都走 DSH 内置审批，和内置的自动审查兼容 |
 | 工具包 | 把几个工具归到一个有名称、有描述的分组里，一键启停整包；工具仍各自注册 |
 | AI 主动解锁 | 开启后每个对话只看到管理/解锁两个工具，AI 解锁工具包后才出现包内工具；支持「始终解锁」与未分组工具单独解锁 |
-| 统一存储 | 所有工具存在一个 `tools.json`，可整体备份、迁移、删除 |
+| 统一存储 | 所有 Python 工具记录存在一个 `tools.json`，可整体备份、迁移、删除 |
 | 一键恢复 | `restore.ps1` 把插件从 profile 里干净卸载，可选清空工具数据 |
 
-不是 Skill、不是 MCP：工具是**同进程注册的真正 DSH 工具**，执行时由 host 启动本机 Python 进程运行你的脚本。
+不是 Skill：Python 工具是**同进程注册的真正 DSH 工具**，执行时由 host 启动本机 Python 进程运行你的脚本。MCP 服务器请使用 DSH 官方设置，不由工作室管理。
 
 ---
 
@@ -333,7 +334,7 @@ C:\Users\acer\.dsh\custom-tools
 | `runs\r_<...>\` | 每次执行的临时目录 | 含 `tool.py`、`args.json`、`result.json`、`stdout.txt`、`stderr.txt`；自动只留最新 30 个 |
 | `runner.py` | 自动生成的 Python 执行器 | 不要手改，会被覆盖 |
 
-备份/迁移：直接复制整个 `custom-tools` 目录即可（`tools.json` + `packs.json` + `settings.json` + `unlocks.json` 一起复制才算完整）。恢复时把目录放回原位（或设 `DSH_CUSTOM_TOOLS_DIR`），重启 DSH。
+备份/迁移：复制 `tools.json`、`packs.json`、`settings.json`、`unlocks.json` 中已有的文件即可备份工作室数据。恢复时放回原位（或设 `DSH_CUSTOM_TOOLS_DIR`），重启 DSH；旧版遗留的 `mcp.json` 不需要随 Python 工具迁移。
 
 > 只把 `packs.json` 删掉不会丢工具：每个工具的 `packId` 找不到对应的包时，它会作为「未分组工具」照常列出来。
 
@@ -403,13 +404,13 @@ node F:\xtt\workspace\dsh-custom-tool-studio\selfcheck.mjs
 
 期望最后一行是 `SELF-CHECK OK`（退出码 0）。它会检查：工具名校验、参数 schema 归一化、输入校验、`buildToolDefinition` 的输出结构 / render 文本块 / execute 返回键与声明 schema 一致、`custom_tool_manage` 名称与 `pack_*` 动作、工具包的分组 / 整包开关 / 删除后保留工具、`alwaysUnlocked`、`custom_tool_unlock` 的 list/unlock/lock、`computeDeny` 的基线/包/单工具规则，以及 `unlocks.json` 往返。
 
-完整离线套件（8 个）：
+完整离线测试套件：
 
 ```powershell
 node F:\xtt\workspace\dsh-custom-tool-studio\test\run.mjs
 ```
 
-期望 `ALL SUITES PASS (8)`。
+全部通过时，最后一行显示 `ALL SUITES PASS` 和套件数。
 
 线上验收解锁模式（建议按顺序）：
 
@@ -427,7 +428,7 @@ node F:\xtt\workspace\dsh-custom-tool-studio\test\run.mjs
 node F:\xtt\workspace\dsh-custom-tool-studio\test\run.mjs   # 或 npm test
 ```
 
-期望最后一行是 `ALL SUITES PASS (8)`。
+全部通过时，最后一行显示 `ALL SUITES PASS` 和套件数。
 
 ### 8.4 卸载
 
@@ -436,6 +437,14 @@ dsh.cmd plugin --profile desktop remove dsh-custom-tool-studio
 ```
 
 重启 DSH 后条目和工具都会消失。**工具数据会保留**在 `%DSH_HOME%\custom-tools`，需要一并清空时用下面的 `restore.ps1 -PurgeData`。
+
+### 8.5 从曾内建 MCP 的开发版升级
+
+如果原来通过 `link:` 安装工作室，更新工作室源目录后，完全退出并重新启动 DSH 即可生效，无需重新安装。
+
+1. 工作室现在只管理 Python 工具。升级不会读取、自动导入、改写或删除旧的 `custom-tools/mcp.json`；它会原样留在本机，可能含有明文令牌、环境变量或请求头，请勿把它上传、提交到仓库或粘贴进对话。
+2. 旧的工具包若带有 `mcpServerId`，且没有 Python 成员，就不再出现在工作室。若仍有 Python 成员，则保留原工具包 ID 和成员关系，继续作为普通工具包使用。
+3. 在 DSH 0.3.0-rc.4 的官方 MCP 设置（`mcp-manager` 的 `servers`）中手动为每台服务器重新填写连接信息（本地 stdio 命令或 Streamable HTTP 端点）。密钥请存入 DSH 凭据并在设置中引用，不要整份复制旧文件。连接成功后确认所需工具可用；工具名和权限以 DSH 官方 MCP 为准，旧工作室的审批和解锁规则不会迁入。
 
 ---
 
@@ -592,4 +601,4 @@ node scripts\push-api.mjs xtt-xt/dsh-custom-tool-studio main "$env:TEMP\msg.txt"
 
 ---
 
-_适用：DSH desktop profile，Node.js 20+，Windows。最后更新：2026-10-18。_
+_适用：DSH desktop profile，Node.js 20+，Windows。最后更新：2026-12-18。_

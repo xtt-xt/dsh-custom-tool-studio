@@ -99,6 +99,18 @@ Python convention (host executes it): the script must define `def run(args): ...
 where `args` is the parsed tool-arguments object, and return any
 JSON-serializable value. `print()` output is captured as `stdout`.
 
+### 1.4 Legacy MCP data (upgrade only)
+
+The studio owns Python tools only. It does not read, rewrite, delete, or import
+the legacy `custom-tools/mcp.json`, which may contain plaintext credentials.
+Do not expose that file through the studio's API or share it for migration.
+Users manually recreate connections in DSH's official MCP settings.
+
+Legacy packs with a non-empty `mcpServerId` and no existing Python member are
+omitted from the studio. If a Python tool still points to such a pack by
+`packId`, the pack is treated as an ordinary Python pack and keeps its id.
+`mcpServerId` is not part of the public `ToolPack` contract.
+
 ---
 
 ## 2. HTTP API (host ⇄ client)
@@ -126,10 +138,9 @@ All responses are JSON. Success: HTTP 200. Failure: HTTP 4xx/5xx with
 | `pack-set-enabled` | POST | `{ id, enabled }` | `{ pack: PackView, tools: ToolRecord[] }` |
 | `health` | GET | – | `{ ok: true, python: PythonInfo, paths: {...} }` |
 
-`list` also returns `packs: PackView[]` and `settings`. `PackView` = the pack
-record plus `{ tools: string[], toolCount, enabledCount, allEnabled }`, where
-`tools` are member names. `alwaysUnlocked` is part of the pack record and is
-returned unchanged.
+`PackView` = the pack record plus `{ tools: string[], toolCount, enabledCount,
+allEnabled }`, where `tools` are member names. `alwaysUnlocked` is part of the
+pack record and is returned unchanged.
 
 `PythonInfo` = `{ ok: boolean, command?: string, version?: string, error?: string }`.
 
@@ -327,9 +338,12 @@ assembly, and turning unlock mode off makes it empty.
   (group → bulk switch → delete-keeps-tools), the manage tool's pack actions,
   `alwaysUnlocked` (store + pack view), `custom_tool_unlock` list/unlock/lock,
   `computeDeny` baseline/pack/single-tool behavior, and `unlocks.json` round-trip.
-- `node test/run.mjs` reports `ALL SUITES PASS (8)`.
+- `node test/run.mjs` reports `ALL SUITES PASS` with the suite count.
 - Unlock mode: enabling it leaves exactly `custom_tool_manage` and
   `custom_tool_unlock` visible; a pack unlock reveals its members on the next
   request; another session/subagent stays locked; `alwaysUnlocked` packs are
   visible everywhere; the single-tool switch gates ungrouped unlocks; disabling
   the mode lifts every mask.
+- Legacy data: an upgrade leaves `mcp.json` untouched and registers no tools
+  from it. The Python studio omits legacy packs with no Python members and
+  keeps a legacy pack's id if Python members still reference it.

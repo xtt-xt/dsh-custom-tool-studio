@@ -16,6 +16,7 @@
  */
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { createStore, DEFAULT_SETTINGS } from './lib/store.js'
 import { detectPython, runPython } from './lib/python.js'
 import { buildManageTool, buildToolDefinition, buildUnlockTool } from './lib/tools.js'
@@ -30,6 +31,8 @@ export const name = 'custom-tool-studio'
 
 /** Services required before tools can be registered and routes mounted. */
 export const inject = ['webServer', 'tools', 'systemPrompt']
+
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 
 const TIMEOUT_MS = Number(process.env.DSH_CUSTOM_TOOL_TIMEOUT_MS) > 0
   ? Number(process.env.DSH_CUSTOM_TOOL_TIMEOUT_MS)
@@ -126,7 +129,10 @@ function mount(ctx) {
 
     const nextDangerous = new Set()
     for (const record of records) {
-      if (record.enabled === false) continue
+      if (record.enabled === false) {
+        registrationErrors.delete(record.id)
+        continue
+      }
       const existing = registered.get(record.id)
       if (existing !== undefined && existing.name === record.name && existing.updatedAt === record.updatedAt) {
         if (record.dangerous === true) nextDangerous.add(record.name)
@@ -135,7 +141,15 @@ function mount(ctx) {
       if (existing !== undefined) unregister(record.id)
       try {
         const definition = buildToolDefinition(record, runRecord)
-        const occupant = ctx.tools.get(definition.name)
+        // On DSH 0.3 this lookup reads the selected root, which may not exist
+        // at mount time. Scoped registration itself does not need a root and
+        // still rejects duplicate contributions (including under a PTC root).
+        let occupant
+        try {
+          occupant = ctx.tools.get(definition.name)
+        } catch (error) {
+          if (error?.name !== 'ToolRegistryUnavailableError') throw error
+        }
         if (occupant !== undefined) {
           throw new Error(`工具名 "${definition.name}" 已被现有工具占用（内置工具或其他插件），请换一个名字`)
         }
@@ -274,6 +288,7 @@ function mount(ctx) {
       return { ...DEFAULT_SETTINGS }
     },
     runRecord,
+    version,
   }
 
   // 1. Register every stored tool for this process generation.

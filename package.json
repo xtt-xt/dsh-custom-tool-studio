@@ -1,6 +1,6 @@
 {
   "name": "dsh-custom-tool-studio",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "license": "MIT",
   "type": "module",
   "description": "Custom tool studio: author Python tools in a Web page or through agent tools, then run them as first-class DSH tools. Dangerous tools require built-in approval before every execution. Optional per-conversation unlock mode (deferred tool loading) with always-unlocked packs and single-tool unlocks for ungrouped tools.",
@@ -8,6 +8,7 @@
   "main": "index.js",
   "exports": {
     ".": "./index.js",
+    "./provenance": "./lib/provenance.js",
     "./client": "./client.js",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json",
@@ -27,7 +28,8 @@
   ],
   "scripts": {
     "selfcheck": "node selfcheck.mjs",
-    "test": "node test/run.mjs"
+    "test": "node test/run.mjs",
+    "test:host": "node test/host-runtime.mjs"
   },
   "keywords": [
     "dsh",
@@ -44,7 +46,7 @@
   "homepage": "https://github.com/xtt-xt/dsh-custom-tool-studio#readme",
   "engines": {
     "node": ">=20",
-    "dsh": ">=0.2.1-rc.2 <0.3.0-0 || ^0.3.0-rc.4"
+    "dsh": ">=0.2.1-rc.2 <0.3.0-0 || ^0.3.0-rc.4 || ^0.4.0-rc.2"
   },
   "dsh": {
     "bundle": {

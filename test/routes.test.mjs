@@ -39,6 +39,9 @@ const engine = {
   paths: store.paths,
   pythonInfo: () => ({ ok: true, command: 'python', version: '3.12.10' }),
   list: () => store.list(),
+  catalog: () => ({ partial: true, plugins: [], builtin: [], unknown: [{ name: 'unattributed', description: '' }],
+    mcpAvailable: true, mcp: [{ id: 'example', title: 'example', tools: [{ name: 'mcp_example_tool', description: 'Example' }] }],
+  }),
   get: (id) => store.get(id),
   findByName: (name) => store.findByName(name),
   create: (input) => store.create(input),
@@ -107,6 +110,14 @@ check('health paths', typeof health.json.paths.store === 'string')
 
 const empty = await call(ROUTES.list)
 check('list empty', empty.status === 200 && Array.isArray(empty.json.tools) && empty.json.tools.length === 0)
+const catalog = await call(ROUTES.catalog)
+check('catalog: only a read-only inventory', catalog.status === 200 && catalog.json.partial === true && catalog.json.unknown[0]?.name === 'unattributed')
+check('catalog includes the read-only MCP server groups', catalog.json.mcpAvailable === true && catalog.json.mcp?.[0]?.tools?.[0]?.name === 'mcp_example_tool')
+const catalogPost = await call(ROUTES.catalog, {})
+check('catalog rejects POST', catalogPost.status === 405)
+const catalogCrossOrigin = await fetch(`${base}${ROUTES.catalog}`, { headers: { origin: 'https://example.org' } })
+check('catalog rejects a cross-origin browser request', catalogCrossOrigin.status === 403)
+await catalogCrossOrigin.text()
 check(
   'list carries settings',
   empty.json.settings?.unlockMode === false

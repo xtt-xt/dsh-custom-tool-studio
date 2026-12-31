@@ -26,12 +26,14 @@ window.__ModuleLoader__.load({
      */
     const API = {
       list: 'api/custom-tool-studio/list',
+      catalog: 'api/custom-tool-studio/catalog',
       create: 'api/custom-tool-studio/create',
       update: 'api/custom-tool-studio/update',
       delete: 'api/custom-tool-studio/delete',
       setEnabled: 'api/custom-tool-studio/set-enabled',
       test: 'api/custom-tool-studio/test',
       settings: 'api/custom-tool-studio/settings',
+      visibility: 'api/custom-tool-studio/visibility',
       packs: 'api/custom-tool-studio/packs',
       packCreate: 'api/custom-tool-studio/pack-create',
       packUpdate: 'api/custom-tool-studio/pack-update',
@@ -107,9 +109,53 @@ window.__ModuleLoader__.load({
     // #region dictionaries
 
     const zh = {
-      'panel.label': '自定义工具',
-      'page.title': '自定义工具',
-      'page.subtitle': '用 Python 定义模型可以调用的工具。保存后立即注册到当前会话，无需重启。',
+      'panel.label': '工具中心',
+      'page.title': '工具中心',
+      'catalog.tabs': '工具分类',
+      'catalog.custom': '自定义工具',
+      'catalog.plugins': '插件工具',
+      'catalog.builtin': '内置工具',
+      'catalog.mcp': 'MCP 工具',
+      'catalog.mcpEmpty': '暂无已识别的 MCP 工具',
+      'catalog.mcpUnavailable': '当前宿主不支持 MCP 工具目录',
+      'catalog.partial': '目录不完整',
+      'catalog.unknown': '来源未识别',
+      'catalog.countWithUnknown': '共 {n} 个 · 来源未识别 {unknown} 个',
+      'catalog.empty': '暂无工具',
+      'catalog.error': '无法读取工具目录。',
+      'catalog.stale': '刷新失败，仍显示上次读取的目录。',
+      'visibility.page': '强制显示本页',
+      'visibility.pageHint': '解锁模式下，已启用且可管理的本页工具无需解锁。宿主限制与审批不变。',
+      'visibility.row': '强制显示',
+      'visibility.rowLabel': '强制显示 {name}',
+      'visibility.inheritedPage': '随本页',
+      'visibility.inheritedPack': '随工具包',
+      'visibility.rowHint': '无需单独解锁；取消勾选不会覆盖本页或工具包设置。',
+      'visibility.saving': '保存中…',
+      'visibility.error': '可见性保存失败：{message}',
+      'visibility.invalidResponse': '宿主未返回已保存的状态。请刷新后重试。',
+      'catalog.category.file': '文件操作',
+      'catalog.category.file-search': '文件与代码搜索',
+      'catalog.category.terminal': '命令行与终端',
+      'catalog.category.web-search': '网页搜索与读取',
+      'catalog.category.subagent': '子代理',
+      'catalog.category.team': '代理团队',
+      'catalog.category.workflow': '工作流',
+      'catalog.category.skill': '技能与运行环境',
+      'catalog.category.task': '计划与任务',
+      'catalog.category.goal': '长期目标',
+      'catalog.category.job': '后台作业',
+      'catalog.category.schedule': '定时任务',
+      'catalog.category.office': 'Office 文档',
+      'catalog.category.image': '图像',
+      'catalog.category.artifact': '成果展示',
+      'catalog.category.dev': '工作树与开发工具',
+      'catalog.category.exec-host': '执行主机',
+      'catalog.category.session-control': '会话消息',
+      'catalog.category.session': '会话历史',
+      'catalog.category.resources': 'MCP 资源',
+      'catalog.category.code': '代码运行',
+      'catalog.category.other': '其他内置工具',
       'page.create': '新建工具',
       'page.refresh': '刷新',
       'page.refreshing': '刷新中…',
@@ -117,9 +163,6 @@ window.__ModuleLoader__.load({
       'list.count': '共 {n} 个',
       'list.loading': '正在加载工具…',
       'list.empty.title': '还没有自定义工具',
-      'list.empty.text': '每个工具都是一段 Python：定义 def run(args)，返回任意可 JSON 序列化的结果，模型就能像调用内置工具一样调用它。',
-      'list.empty.sample': 'def run(args):\n    return {"echo": args.get("text", "")}\n',
-      'list.empty.cta': '创建第一个工具',
       'api.httpError': 'HTTP 错误',
       'state.error.title': '加载失败',
       'state.error.text': '无法读取自定义工具列表，请检查 Host 是否已加载，然后重试。',
@@ -131,10 +174,8 @@ window.__ModuleLoader__.load({
       'row.edit': '编辑',
       'row.delete': '删除',
       'row.toggle': '启用或禁用 {name}',
-      'row.noDescription': '没有描述',
       'row.untitled': '未命名工具',
       'row.broken': '这条记录缺少 id，无法操作',
-      'row.badge.python': 'Python',
       'row.badge.danger': '危险',
       'row.badge.disabled': '已禁用',
       'row.badge.unregistered': '未注册',
@@ -205,30 +246,28 @@ window.__ModuleLoader__.load({
       'delete.error': '删除失败：{message}',
       'settings.button': '设置',
       'settings.title': '设置',
-      'settings.desc': '管理 AI 使用自定义工具的方式：解锁模式、未分组工具的单独解锁，以及 create / update / delete 的管理审批。危险工具的执行审批始终生效，不受这里影响。',
       'settings.unlockMode': 'AI 主动解锁模式',
-      'settings.unlockModeHint': '开启后，每个对话初始只看到管理工具和解锁工具；AI 解锁工具包后包内工具才可见。每个对话单独解锁；「始终解锁」的包不受影响。已有对话会立即隐藏未解锁工具。',
+      'settings.unlockModeHint': '工具按会话解锁；强制显示和始终解锁的已启用工具除外。',
       'settings.allowUngroupedUnlock': '允许单独解锁未分组工具',
-      'settings.allowUngroupedUnlockHint': '开启后，AI 可以用 custom_tool_unlock 的 tool 参数单独解锁某个未分组工具；关闭时未分组工具只有放进工具包才能解锁。仅在解锁模式开启时有意义。',
+      'settings.allowUngroupedUnlockHint': '仅在解锁模式下生效。关闭时，未分组工具不能单独解锁。',
       'settings.approveCreate': '创建工具需要审批',
       'settings.approveCreateHint': 'AI 新建自定义工具时先弹审批。',
       'settings.approveUpdate': '修改工具需要审批',
-      'settings.approveUpdateHint': 'AI 改名称、描述、参数、代码或危险/启用状态时先弹审批。',
+      'settings.approveUpdateHint': 'AI 修改自定义工具时先审批。',
       'settings.approveDelete': '删除工具需要审批',
       'settings.approveDeleteHint': '删除会同时移除脚本副本、无法撤销，建议保持开启。',
+      'settings.approvalNote': '危险工具的执行审批不受这些设置影响。',
       'settings.save': '保存设置',
       'settings.saving': '保存中…',
       'settings.error': '保存失败：{message}',
       'settings.saved': '设置已保存',
       'page.createPack': '新建工具包',
-      'pack.count': '{n} 个工具 · 启用 {on}',
       'pack.toggle': '一键启用或停用工具包 {name}',
-      'pack.mixed': '部分启用',
+      'pack.partial': '已启用 {on} 个',
       'pack.alwaysUnlocked': '始终解锁',
       'pack.ungroupedUnlockable': '可单独解锁',
-      'pack.empty': '这个工具包里还没有工具。点「编辑」把工具加进来。',
+      'pack.empty': '暂无成员',
       'pack.ungrouped': '未分组工具',
-      'pack.ungroupedHint': '还没有归入工具包的工具。',
       'pack.edit': '编辑',
       'pack.delete': '删除',
       'notice.packDeleted': '已删除工具包「{name}」，包里的工具保留为未分组',
@@ -271,9 +310,53 @@ window.__ModuleLoader__.load({
     };
 
     const en = {
-      'panel.label': 'Custom Tools',
-      'page.title': 'Custom Tools',
-      'page.subtitle': 'Define model-callable tools in Python. Saved tools register in this session immediately, with no restart.',
+      'panel.label': 'Tool center',
+      'page.title': 'Tool center',
+      'catalog.tabs': 'Tool categories',
+      'catalog.custom': 'Custom tools',
+      'catalog.plugins': 'Plugin tools',
+      'catalog.builtin': 'Built-in tools',
+      'catalog.mcp': 'MCP tools',
+      'catalog.mcpEmpty': 'No identified MCP tools',
+      'catalog.mcpUnavailable': 'MCP catalog not supported by this host',
+      'catalog.partial': 'Partial catalog',
+      'catalog.unknown': 'Unknown source',
+      'catalog.countWithUnknown': '{n} total · {unknown} unknown',
+      'catalog.empty': 'No tools',
+      'catalog.error': 'Could not load the tool directory.',
+      'catalog.stale': 'Refresh failed. Showing the previous results.',
+      'visibility.page': 'Force show this tab',
+      'visibility.pageHint': 'Enabled, supported tools on this tab skip unlocking in unlock mode. Host limits and approvals still apply.',
+      'visibility.row': 'Force show',
+      'visibility.rowLabel': 'Force show {name}',
+      'visibility.inheritedPage': 'From tab',
+      'visibility.inheritedPack': 'From pack',
+      'visibility.rowHint': 'Skip unlocking for this tool. Unchecking does not override tab or pack settings.',
+      'visibility.saving': 'Saving…',
+      'visibility.error': 'Could not save visibility: {message}',
+      'visibility.invalidResponse': 'The host did not return the saved state. Refresh and try again.',
+      'catalog.category.file': 'File operations',
+      'catalog.category.file-search': 'File and code search',
+      'catalog.category.terminal': 'Shell and terminals',
+      'catalog.category.web-search': 'Web search and retrieval',
+      'catalog.category.subagent': 'Subagents',
+      'catalog.category.team': 'Agent teams',
+      'catalog.category.workflow': 'Workflows',
+      'catalog.category.skill': 'Skills and runtime dependencies',
+      'catalog.category.task': 'Planning and tasks',
+      'catalog.category.goal': 'Long-running goals',
+      'catalog.category.job': 'Background jobs',
+      'catalog.category.schedule': 'Scheduled tasks',
+      'catalog.category.office': 'Office documents',
+      'catalog.category.image': 'Images',
+      'catalog.category.artifact': 'Artifact presentation',
+      'catalog.category.dev': 'Worktrees and developer tools',
+      'catalog.category.exec-host': 'Execution hosts',
+      'catalog.category.session-control': 'Session messaging',
+      'catalog.category.session': 'Session history',
+      'catalog.category.resources': 'MCP resources',
+      'catalog.category.code': 'Code execution',
+      'catalog.category.other': 'Other built-in tools',
       'page.create': 'New tool',
       'page.refresh': 'Refresh',
       'page.refreshing': 'Refreshing…',
@@ -281,9 +364,6 @@ window.__ModuleLoader__.load({
       'list.count': '{n} total',
       'list.loading': 'Loading tools…',
       'list.empty.title': 'No custom tools yet',
-      'list.empty.text': 'Every tool is a Python snippet: define def run(args), return JSON-serializable data, and the model can call it like a built-in tool.',
-      'list.empty.sample': 'def run(args):\n    return {"echo": args.get("text", "")}\n',
-      'list.empty.cta': 'Create your first tool',
       'api.httpError': 'HTTP error',
       'state.error.title': 'Failed to load',
       'state.error.text': 'Could not read the custom tool list. Check that the Host half is loaded, then retry.',
@@ -295,10 +375,8 @@ window.__ModuleLoader__.load({
       'row.edit': 'Edit',
       'row.delete': 'Delete',
       'row.toggle': 'Enable or disable {name}',
-      'row.noDescription': 'No description',
       'row.untitled': 'Untitled tool',
       'row.broken': 'This record has no id and cannot be managed',
-      'row.badge.python': 'Python',
       'row.badge.danger': 'Dangerous',
       'row.badge.disabled': 'Disabled',
       'row.badge.unregistered': 'Not registered',
@@ -369,30 +447,28 @@ window.__ModuleLoader__.load({
       'delete.error': 'Delete failed: {message}',
       'settings.button': 'Settings',
       'settings.title': 'Settings',
-      'settings.desc': 'Control how the AI uses custom tools: unlock mode, single-tool unlocking for ungrouped tools, and create / update / delete approvals. Executing a dangerous tool always asks and is not affected by this page.',
       'settings.unlockMode': 'AI tool unlock mode',
-      'settings.unlockModeHint': 'When on, each conversation starts with only the management and unlock tools; pack tools appear after the AI unlocks them. Unlocks are per conversation; always-unlocked packs are exempt. Existing conversations hide locked tools immediately.',
+      'settings.unlockModeHint': 'Unlock tools per conversation, except enabled tools set to force show or always unlock.',
       'settings.allowUngroupedUnlock': 'Allow unlocking ungrouped tools individually',
-      'settings.allowUngroupedUnlockHint': 'When on, the AI may unlock a single ungrouped tool via custom_tool_unlock\'s tool argument; when off, ungrouped tools must join a pack to be unlocked. Only meaningful while unlock mode is on.',
+      'settings.allowUngroupedUnlockHint': 'Only applies in unlock mode. When off, ungrouped tools cannot be unlocked individually.',
       'settings.approveCreate': 'Approve creating a tool',
       'settings.approveCreateHint': 'Ask before the AI creates a custom tool.',
       'settings.approveUpdate': 'Approve editing a tool',
-      'settings.approveUpdateHint': 'Ask before the AI changes a name, description, parameters, code, or the dangerous/enabled flags.',
+      'settings.approveUpdateHint': 'Ask before the AI edits a custom tool.',
       'settings.approveDelete': 'Approve deleting a tool',
       'settings.approveDeleteHint': 'Deleting also removes the script mirror and cannot be undone; keep this on.',
+      'settings.approvalNote': 'These settings do not change approvals for running dangerous tools.',
       'settings.save': 'Save settings',
       'settings.saving': 'Saving…',
       'settings.error': 'Could not save: {message}',
       'settings.saved': 'Settings saved',
       'page.createPack': 'New pack',
-      'pack.count': '{n} tools · {on} enabled',
       'pack.toggle': 'Enable or disable tool pack {name}',
-      'pack.mixed': 'Partially enabled',
+      'pack.partial': '{on} enabled',
       'pack.alwaysUnlocked': 'Always unlocked',
       'pack.ungroupedUnlockable': 'Individually unlockable',
-      'pack.empty': 'This pack has no tools yet. Use “Edit” to add some.',
+      'pack.empty': 'No tools in this pack',
       'pack.ungrouped': 'Ungrouped tools',
-      'pack.ungroupedHint': 'No tool has been grouped into a pack yet.',
       'pack.edit': 'Edit',
       'pack.delete': 'Delete',
       'notice.packDeleted': 'Deleted pack “{name}”; its tools are kept as ungrouped',
@@ -450,6 +526,10 @@ window.__ModuleLoader__.load({
         return this.request(API.list);
       }
 
+      catalog(signal) {
+        return this.request(API.catalog, { signal });
+      }
+
       create(payload) {
         return this.request(API.create, { method: 'POST', body: payload });
       }
@@ -472,6 +552,10 @@ window.__ModuleLoader__.load({
 
       saveSettings(patch) {
         return this.request(API.settings, { method: 'POST', body: patch });
+      }
+
+      saveVisibility(page, id, patch) {
+        return this.request(API.visibility, { method: 'POST', body: { page, id, ...patch } });
       }
 
       packs() {
@@ -498,9 +582,10 @@ window.__ModuleLoader__.load({
         const opts = isPlainObject(options) ? options : {};
         const hasBody = opts.body !== undefined;
         const response = await fetch(path, {
-          method: typeof opts.method === 'string' ? opts.method : 'GET',
-          headers: hasBody ? { 'content-type': 'application/json' } : undefined,
-          body: hasBody ? JSON.stringify(opts.body) : undefined,
+        method: typeof opts.method === 'string' ? opts.method : 'GET',
+        headers: hasBody ? { 'content-type': 'application/json' } : undefined,
+        body: hasBody ? JSON.stringify(opts.body) : undefined,
+        signal: opts.signal,
         });
         let body;
         try {
@@ -598,16 +683,40 @@ window.__ModuleLoader__.load({
   width: 100%;
   max-width: 980px;
   margin: 0 auto;
-  padding: 28px 32px 44px;
+  padding: 24px 28px 36px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 }
-.cts-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.cts-heading { min-width: 0; }
+.cts-header { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
 .cts-title { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 650; color: var(--dsw-alias-label-primary); }
-.cts-subtitle { margin: 6px 0 0; max-width: 760px; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 1.55; }
-.cts-headerActions { display: flex; align-items: center; gap: 8px; padding-top: 2px; }
+.cts-headerActions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.cts-catalogTabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+.cts-catalogTab {
+  background: transparent; color: var(--dsw-alias-label-secondary); font: inherit;
+  border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; cursor: pointer;
+}
+.cts-catalogTab:hover { background: var(--dsw-alias-bg-layer-2); }
+.cts-catalogTab:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }
+.cts-catalogTab[aria-selected="true"] { border-bottom-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-primary); font-weight: 600; }
+.cts-catalogPanel { min-width: 0; }
+.cts-listHeader { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 8px; padding-inline: 2px; }
+.cts-listSummary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.cts-catalogStatus { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.cts-visibilityPage { max-width: 100%; margin-inline-start: auto; }
+.cts-visibilityCheck { display: inline-flex; align-items: center; gap: 5px; padding: 4px; color: var(--dsw-alias-label-secondary); font-size: 12px; cursor: pointer; }
+.cts-visibilityPage .cts-visibilityCheck { color: var(--dsw-alias-label-primary); }
+.cts-visibilityCheck input { margin: 0; accent-color: var(--dsw-alias-brand-primary); }
+.cts-visibilityCheck input:disabled { cursor: default; }
+.cts-visuallyHidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cts-visibilityError { margin: 2px 0 0; color: var(--dsw-alias-state-error-primary); font-size: 12px; overflow-wrap: anywhere; }
+.cts-catalogCard > summary { cursor: pointer; list-style: none; }
+.cts-catalogCard > summary::-webkit-details-marker { display: none; }
+.cts-catalogCard:not([open]) > summary { border-bottom: 0; }
+.cts-catalogCard > summary:hover { background: var(--dsw-alias-bg-layer-2); }
+.cts-catalogCard > summary:focus-visible { outline: 2px solid var(--dsw-focus-ring-color); outline-offset: -3px; }
+.cts-catalogChevron { flex: none; color: var(--dsw-alias-label-secondary); }
+.cts-catalogCard[open] .cts-catalogChevron { transform: rotate(90deg); }
 .cts-primary {
   appearance: none;
   display: inline-flex;
@@ -717,18 +826,21 @@ window.__ModuleLoader__.load({
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: 8px 12px;
+}
+.cts-cardHeader, .cts-card > summary {
+  padding: 9px 14px;
   border-bottom: 1px solid var(--dsw-alias-border-l1);
 }
+.cts-cardHeader { flex-wrap: wrap; }
 .cts-listTitle { margin: 0; font-size: 13px; font-weight: 600; }
 .cts-listCount { color: var(--dsw-alias-label-tertiary); font-size: 12px; }
 .cts-list { margin: 0; padding: 0; list-style: none; }
 .cts-row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 13px 16px;
+  gap: 10px;
+  padding: 9px 14px;
   border-bottom: 1px solid var(--dsw-alias-border-l1);
   transition: background-color .12s ease;
 }
@@ -741,13 +853,13 @@ window.__ModuleLoader__.load({
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
   background: var(--dsw-alias-brand-primary-soft);
   color: var(--dsw-alias-brand-primary);
 }
-.cts-rowMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.cts-rowMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .cts-rowTop { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
 .cts-rowName {
   font-family: ${MONO};
@@ -808,8 +920,9 @@ window.__ModuleLoader__.load({
   color: var(--dsw-alias-state-warn-primary);
   border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 45%, transparent);
 }
-.cts-groups { display: flex; flex-direction: column; gap: 14px; }
-.cts-rowActions { flex: none; display: flex; align-items: center; gap: 2px; }
+.cts-groups { display: flex; flex-direction: column; gap: 10px; }
+.cts-rowActions, .cts-rowControls { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
+.cts-rowActions { flex: none; max-width: 100%; justify-content: flex-end; }
 .cts-rowAction {
   appearance: none;
   border: 1px solid transparent;
@@ -872,7 +985,7 @@ window.__ModuleLoader__.load({
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: 60px 24px;
+  padding: 32px 16px;
   border: 1px dashed var(--dsw-alias-border-l2);
   border-radius: 10px;
   background: var(--dsw-alias-bg-layer-1);
@@ -912,7 +1025,7 @@ window.__ModuleLoader__.load({
   animation: cts-spin .8s linear infinite;
 }
 @keyframes cts-spin { to { transform: rotate(360deg); } }
-.cts-footnote {
+.cts-settingsInfo {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 18px;
@@ -920,7 +1033,7 @@ window.__ModuleLoader__.load({
   font-size: 11.5px;
   line-height: 1.5;
 }
-.cts-footnoteItem { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.cts-settingsInfoItem { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .cts-codeText { font-family: ${MONO}; font-size: 11.5px; }
 .cts-backdrop {
   position: fixed;
@@ -1104,13 +1217,6 @@ window.__ModuleLoader__.load({
   background: var(--dsw-alias-bg-layer-2);
 }
 .cts-confirmTitle { color: var(--dsw-alias-label-primary); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
-.cts-listHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 2px 2px 0;
-}
 .cts-packInfo { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .cts-packTitleRow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
 .cts-packGlyph {
@@ -1125,8 +1231,8 @@ window.__ModuleLoader__.load({
   color: var(--dsw-alias-brand-primary);
 }
 .cts-packName { margin: 0; font-size: 13.5px; font-weight: 650; color: var(--dsw-alias-label-primary); overflow-wrap: anywhere; }
-.cts-packDesc { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }
-.cts-packActions { flex: none; display: flex; align-items: center; gap: 2px; }
+.cts-packDesc { color: var(--dsw-alias-label-secondary); font-size: 12.5px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cts-packActions { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 2px; margin-inline-start: auto; max-width: 100%; }
 .cts-packEmpty { margin: 0; padding: 16px; color: var(--dsw-alias-label-tertiary); font-size: 12.5px; }
 .cts-checkList {
   display: flex;
@@ -1166,18 +1272,14 @@ window.__ModuleLoader__.load({
 }
 .cts-checkEmpty { padding: 14px; color: var(--dsw-alias-label-tertiary); font-size: 12.5px; text-align: center; }
 select.cts-input { cursor: pointer; }
-@media (max-width: 720px) {
+.cts-scroll { container-type: inline-size; }
+@container (max-width: 640px) {
   .cts-inner { padding: 20px 16px 32px; }
+  .cts-row { flex-wrap: wrap; }
+  .cts-rowActions { width: 100%; }
+}
+@media (max-width: 720px) {
   .cts-grid2 { grid-template-columns: minmax(0, 1fr); }
-  .cts-row { flex-wrap: wrap; align-items: flex-start; }
-  .cts-rowActions { width: 100%; justify-content: flex-end; }
-  .cts-listHead { flex-wrap: wrap; }
-  .cts-rowDesc {
-    white-space: normal;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .cts-primary, .cts-ghost, .cts-row, .cts-rowAction, .cts-switchTrack, .cts-switchThumb,
@@ -1325,6 +1427,7 @@ select.cts-input { cursor: pointer; }
         role: 'switch',
         'aria-checked': checked ? 'true' : 'false',
         'aria-label': label,
+        title: props?.title,
         className: 'cts-switch',
         disabled,
         onClick: () => {
@@ -1334,6 +1437,46 @@ select.cts-input { cursor: pointer; }
       },
       h('span', { className: 'cts-switchTrack', 'aria-hidden': 'true' },
         h('span', { className: 'cts-switchThumb' })));
+    }
+
+    function VisibilityError({ t, error }) {
+      return error ? h('p', { className: 'cts-visibilityError', role: 'alert' },
+        fmt(t, 'visibility.error', { message: error })) : null;
+    }
+
+    function VisibilityCheckbox({ checked, disabled, onChange, label, accessibleLabel, descriptionId, title }) {
+      return h('label', { className: 'cts-visibilityCheck', title },
+        h('input', {
+          type: 'checkbox', checked: checked === true, disabled: disabled === true,
+          'aria-label': accessibleLabel, 'aria-describedby': descriptionId,
+          onChange: (event) => { if (!disabled) onChange(event.currentTarget.checked); },
+        }), label);
+    }
+
+    function PageVisibility({ t, checked, disabled, saving, error, onChange }) {
+      const hintId = React.useId();
+      return h('div', { className: 'cts-visibilityPage', 'aria-busy': saving || undefined },
+        h(VisibilityCheckbox, {
+          label: t('visibility.page'), title: t('visibility.pageHint'), checked, disabled, onChange, descriptionId: hintId,
+        }),
+        saving ? h('span', { className: 'cts-visuallyHidden', role: 'status' }, t('visibility.saving')) : null,
+        h('span', { id: hintId, className: 'cts-visuallyHidden' }, t('visibility.pageHint')),
+        h(VisibilityError, { t, error }));
+    }
+
+    function RowVisibility({ t, name, checked, disabled, onChange }) {
+      return h(VisibilityCheckbox, {
+        checked, disabled, onChange, label: t('visibility.row'),
+        accessibleLabel: fmt(t, 'visibility.rowLabel', { name }), title: t('visibility.rowHint'),
+      });
+    }
+
+    function ToolControls({ t, name, enabled, disabled, toggleLabel, onToggle, pin, page, pack }) {
+      const inherited = enabled && pin && !pin.checked && (page || pack);
+      return h('div', { className: 'cts-rowControls' },
+        h(Switch, { checked: enabled, disabled, label: toggleLabel, title: toggleLabel, onChange: onToggle }),
+        pin ? h(RowVisibility, { t, name, disabled, ...pin }) : null,
+        inherited ? h('span', { className: 'cts-badge' }, t(page ? 'visibility.inheritedPage' : 'visibility.inheritedPack')) : null);
     }
 
     /** One labelled form field. */
@@ -1439,7 +1582,7 @@ select.cts-input { cursor: pointer; }
       const t = props.t;
       return h('div', { className: 'cts-state', role: 'alert' },
         h('p', { className: 'cts-stateTitle' }, t('state.error.title')),
-        h('p', { className: 'cts-stateText' }, t('state.error.text')),
+        h('p', { className: 'cts-stateText' }, t(props.textKey ?? 'state.error.text')),
         typeof props.message === 'string' && props.message !== ''
           ? h('pre', { className: 'cts-stateCode' }, props.message)
           : null,
@@ -1447,18 +1590,37 @@ select.cts-input { cursor: pointer; }
           h('button', { type: 'button', className: 'cts-primary', onClick: props.onRetry }, t('state.retry'))));
     }
 
-    function EmptyState(props) {
-      const t = props.t;
+    function EmptyState({ t, titleKey, onCreate }) {
       return h('div', { className: 'cts-state' },
-        h('p', { className: 'cts-stateTitle' }, t('list.empty.title')),
-        h('p', { className: 'cts-stateText' }, t('list.empty.text')),
-        h('pre', { className: 'cts-stateCode' }, t('list.empty.sample')),
-        h('div', { className: 'cts-actions' },
-          h('button', { type: 'button', className: 'cts-primary', onClick: props.onCreate }, t('list.empty.cta'))));
+        h('p', { className: 'cts-stateTitle' }, t(titleKey)),
+        onCreate ? h('div', { className: 'cts-actions' },
+          h('button', { type: 'button', className: 'cts-primary', onClick: onCreate }, t('page.create'))) : null);
     }
 
     // #endregion
     // #region list
+
+    function ListHeading({ t, count, unknown = 0, partial, visibility }) {
+      return h('div', { className: 'cts-listHeader' },
+        h('div', { className: 'cts-listSummary' },
+          h('h2', { className: 'cts-listTitle' }, t('list.heading')),
+          count === undefined ? null : h('span', { className: 'cts-listCount' }, unknown > 0
+            ? fmt(t, 'catalog.countWithUnknown', { n: count, unknown })
+            : fmt(t, 'list.count', { n: count })),
+          partial ? h('span', { className: 'cts-catalogStatus', role: 'status' }, t('catalog.partial')) : null),
+        visibility ? h(PageVisibility, { t, ...visibility }) : null);
+    }
+
+    function ToolListRow({ name, displayName = name, description, heading, detail, actions, disabled, busy, id }) {
+      return h('li', { className: cx('cts-row', disabled && 'cts-rowOff'), 'data-tool-id': id, 'aria-busy': busy || undefined },
+        h('div', { className: 'cts-rowGlyph', 'aria-hidden': 'true' }, h(RowGlyph)),
+        h('div', { className: 'cts-rowMain' },
+          h('div', { className: 'cts-rowTop' },
+            h('span', { className: 'cts-rowName', title: name || undefined }, displayName), heading),
+          description ? h('p', { className: 'cts-rowDesc', title: description }, description) : null,
+          detail),
+        actions ? h('div', { className: 'cts-rowActions' }, actions) : null);
+    }
 
     function ToolRow(props) {
       const t = props.t;
@@ -1475,17 +1637,13 @@ select.cts-input { cursor: pointer; }
       const displayName = name !== '' ? name : (title !== '' ? title : t('row.untitled'));
       const showTitle = title !== '' && title !== name;
       const brokenTitle = missingId ? t('row.broken') : undefined;
+      const busy = props.busy === true;
+      const pinnable = !missingId && supportsVisibility(name) && typeof props.onPin === 'function';
 
-      return h('li', {
-        className: cx('cts-row', !enabled && 'cts-rowOff'),
-        'data-tool-id': missingId ? undefined : id,
-      },
-      h('div', { className: 'cts-rowGlyph', 'aria-hidden': 'true' }, h(RowGlyph)),
-      h('div', { className: 'cts-rowMain' },
-        h('div', { className: 'cts-rowTop' },
-          h('span', { className: 'cts-rowName', title: name !== '' ? name : undefined }, displayName),
+      return h(ToolListRow, {
+        name, displayName, description, id: missingId ? undefined : id, disabled: !enabled, busy,
+        heading: h(React.Fragment, null,
           showTitle ? h('span', { className: 'cts-rowTitle', title }, title) : null,
-          h('span', { className: 'cts-badge' }, t('row.badge.python')),
           dangerous ? h('span', { className: 'cts-badge cts-badgeDanger' }, t('row.badge.danger')) : null,
           !enabled ? h('span', { className: 'cts-badge cts-badgeOff' }, t('row.badge.disabled')) : null,
           enabled && unregistered
@@ -1494,49 +1652,65 @@ select.cts-input { cursor: pointer; }
               title: registrationError !== '' ? registrationError : undefined,
             }, t('row.badge.unregistered'))
             : null),
-        h('p', {
-          className: 'cts-rowDesc',
-          title: description !== '' ? description : undefined,
-        }, description !== '' ? description : t('row.noDescription')),
-        registrationError !== '' && enabled
-          ? h('p', { className: 'cts-rowError' }, fmt(t, 'row.registrationError', { message: registrationError }))
-          : null),
-      h('div', { className: 'cts-rowActions' },
-        h(Switch, {
-          checked: enabled,
-          disabled: props.busy === true || missingId,
-          label: missingId ? t('row.broken') : fmt(t, 'row.toggle', { name: displayName }),
-          onChange: () => props.onToggle(record),
-        }),
-        h('button', {
-          type: 'button',
-          className: 'cts-rowAction',
-          disabled: missingId,
-          title: brokenTitle,
-          onClick: () => props.onTest(record),
-        }, t('row.test')),
-        h('button', {
-          type: 'button',
-          className: 'cts-rowAction',
-          disabled: missingId,
-          title: brokenTitle,
-          onClick: () => props.onEdit(record),
-        }, t('row.edit')),
-        h('button', {
-          type: 'button',
-          className: 'cts-rowAction cts-rowActionDanger',
-          disabled: missingId,
-          title: brokenTitle,
-          onClick: () => props.onDelete(record),
-        }, t('row.delete'))));
+        detail: h(React.Fragment, null,
+          registrationError !== '' && enabled
+            ? h('p', { className: 'cts-rowError' }, fmt(t, 'row.registrationError', { message: registrationError }))
+            : null,
+          h(VisibilityError, { t, error: props.visibilityError })),
+        actions: h(React.Fragment, null,
+          h(ToolControls, {
+            t, name: displayName, enabled, disabled: busy || missingId,
+            toggleLabel: missingId ? t('row.broken') : fmt(t, 'row.toggle', { name: displayName }),
+            onToggle: () => props.onToggle(record),
+            pin: pinnable ? { checked: record.alwaysVisible === true, onChange: (next) => props.onPin(record, next) } : null,
+            page: props.forceVisible, pack: props.packAlwaysUnlocked,
+          }),
+          h('button', {
+            type: 'button',
+            className: 'cts-rowAction',
+            disabled: busy || missingId,
+            title: brokenTitle,
+            onClick: () => props.onTest(record),
+          }, t('row.test')),
+          h('button', {
+            type: 'button',
+            className: 'cts-rowAction',
+            disabled: busy || missingId,
+            title: brokenTitle,
+            onClick: () => props.onEdit(record),
+          }, t('row.edit')),
+          h('button', {
+            type: 'button',
+            className: 'cts-rowAction cts-rowActionDanger',
+            disabled: busy || missingId,
+            title: brokenTitle,
+            onClick: () => props.onDelete(record),
+          }, t('row.delete'))),
+      });
     }
 
-    /**
-     * One group of tools. A pack group owns a header (name, description, member
-     * count, one-click switch, edit/delete); the ungrouped group has a plain
-     * header. Rows are the same `ToolRow` used before — registration is
-     * per tool, so a pack is purely a list grouping.
-     */
+    function GroupCard({ t, label, count, description, badges, actions, rows, emptyKey,
+      collapsible = false, initiallyOpen = false, packId, packName }) {
+      const title = h('span', { className: 'cts-packInfo' },
+        h('span', { className: 'cts-packTitleRow' },
+          h('span', { className: 'cts-packGlyph', 'aria-hidden': 'true' }, h(PackGlyph)),
+          h('span', { className: 'cts-packName' }, label),
+          h('span', { className: 'cts-badge' }, fmt(t, 'list.count', { n: count })),
+          badges),
+        description ? h('span', { className: 'cts-packDesc', title: description }, description) : null);
+      return h(collapsible ? 'details' : 'div', {
+        className: cx('cts-card', collapsible && 'cts-catalogCard'),
+        open: collapsible && initiallyOpen ? true : undefined,
+        'data-pack-id': packId, 'data-pack-name': packName,
+      },
+      collapsible
+        ? h('summary', { className: 'cts-listHead' }, title, h('svg', {
+          className: 'cts-catalogChevron', viewBox: '0 0 16 16', width: 16, height: 16, 'aria-hidden': 'true',
+        }, h('path', { d: 'm6 3 5 5-5 5', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5 })))
+        : h('div', { className: 'cts-listHead cts-cardHeader' }, title, actions),
+      count > 0 ? h('ul', { className: 'cts-list' }, rows) : h('p', { className: 'cts-packEmpty' }, t(emptyKey)));
+    }
+
     function PackCard(props) {
       const t = props.t;
       const pack = isPlainObject(props.pack) ? props.pack : null;
@@ -1548,31 +1722,21 @@ select.cts-input { cursor: pointer; }
       const allEnabled = tools.length > 0 && enabledCount === tools.length;
       const mixed = enabledCount > 0 && enabledCount < tools.length;
       const busy = props.busy === true;
+      const packDisabled = busy || tools.some((record) => props.isPending(asText(record?.id, '')));
 
-      return h('div', { className: 'cts-card', 'data-pack-id': pack !== null ? packId : 'ungrouped', 'data-pack-name': pack !== null ? name : '' },
-        h('div', { className: 'cts-listHead' },
-          h('div', { className: 'cts-packInfo' },
-            h('div', { className: 'cts-packTitleRow' },
-              pack !== null
-                ? h('span', { className: 'cts-packGlyph', 'aria-hidden': 'true' }, h(PackGlyph))
-                : null,
-              h('h3', { className: 'cts-packName' }, name),
-              h('span', { className: 'cts-badge' }, fmt(t, 'pack.count', { n: tools.length, on: enabledCount })),
-              pack !== null && pack.alwaysUnlocked === true
-                ? h('span', { className: 'cts-badge' }, t('pack.alwaysUnlocked'))
-                : null,
-              pack === null && props.allowUngroupedUnlock === true
-                ? h('span', { className: 'cts-badge' }, t('pack.ungroupedUnlockable'))
-                : null,
-              mixed ? h('span', { className: 'cts-badge cts-badgeMixed' }, t('pack.mixed')) : null),
-            description !== ''
-              ? h('p', { className: 'cts-packDesc', title: description }, description)
-              : null),
-          pack !== null
+      return h(GroupCard, {
+        t, label: name, count: tools.length, description, emptyKey: 'pack.empty',
+        packId: pack !== null ? packId : 'ungrouped', packName: pack !== null ? name : '',
+        badges: h(React.Fragment, null,
+          pack?.alwaysUnlocked === true ? h('span', { className: 'cts-badge' }, t('pack.alwaysUnlocked')) : null,
+          pack === null && props.allowUngroupedUnlock === true
+            ? h('span', { className: 'cts-badge' }, t('pack.ungroupedUnlockable')) : null,
+          mixed ? h('span', { className: 'cts-badge cts-badgeMixed' }, fmt(t, 'pack.partial', { on: enabledCount })) : null),
+        actions: pack !== null
             ? h('div', { className: 'cts-packActions' },
               h(Switch, {
                 checked: allEnabled,
-                disabled: busy || tools.length === 0,
+                disabled: packDisabled || tools.length === 0,
                 label: fmt(t, 'pack.toggle', { name }),
                 onChange: () => {
                   if (typeof props.onTogglePack === 'function') props.onTogglePack(pack, !allEnabled);
@@ -1581,7 +1745,7 @@ select.cts-input { cursor: pointer; }
               h('button', {
                 type: 'button',
                 className: 'cts-rowAction',
-                disabled: busy,
+                disabled: packDisabled,
                 onClick: () => {
                   if (typeof props.onEditPack === 'function') props.onEditPack(pack);
                 },
@@ -1589,64 +1753,55 @@ select.cts-input { cursor: pointer; }
               h('button', {
                 type: 'button',
                 className: 'cts-rowAction cts-rowActionDanger',
-                disabled: busy,
+                disabled: packDisabled,
                 onClick: () => {
                   if (typeof props.onDeletePack === 'function') props.onDeletePack(pack);
                 },
               }, t('pack.delete')))
-            : null),
-        tools.length > 0
-          ? h('ul', { className: 'cts-list' },
-            tools.map((record, index) => {
-              const id = isPlainObject(record) ? asText(record.id, '') : '';
-              return h(ToolRow, {
-                key: id !== '' ? id : `cts-row-${index}`,
-                record,
-                t,
-                busy: props.isPending(id),
-                onTest: props.onTest,
-                onEdit: props.onEdit,
-                onDelete: props.onDelete,
-                onToggle: props.onToggle,
-              });
-            }))
-          : h('p', { className: 'cts-packEmpty' }, pack !== null ? t('pack.empty') : t('pack.ungroupedHint')));
+            : null,
+        rows: tools.map((record, index) => {
+          const id = isPlainObject(record) ? asText(record.id, '') : '';
+          return h(ToolRow, {
+            key: id !== '' ? id : `cts-row-${index}`, record, t,
+            busy: busy || props.isPending(id),
+            forceVisible: props.forceVisible,
+            packAlwaysUnlocked: pack?.alwaysUnlocked === true,
+            visibilityError: props.getVisibilityError?.(id),
+            onTest: props.onTest, onEdit: props.onEdit, onDelete: props.onDelete,
+            onToggle: props.onToggle, onPin: props.onPin,
+          });
+        }),
+      });
     }
 
-    /**
-     * The whole list: one section title, then one card per pack, then the
-     * ungrouped remainder (hidden when empty).
-     */
+    /** One card per pack, followed by any ungrouped tools. */
     function ToolList(props) {
       const t = props.t;
       const groups = asArray(props.groups);
-      let total = 0;
-      for (const group of groups) total += asArray(group?.tools).length;
-      return h(React.Fragment, null,
-        h('div', { className: 'cts-listHeader' },
-          h('h2', { className: 'cts-listTitle' }, t('list.heading')),
-          h('span', { className: 'cts-listCount' }, fmt(t, 'list.count', { n: total }))),
-        h('div', { className: 'cts-groups' },
-          groups.map((group, index) => {
-            const pack = isPlainObject(group?.pack) ? group.pack : null;
-            const key = pack !== null ? asText(pack.id, `pack-${index}`) : 'ungrouped';
-            return h(PackCard, {
-              key,
-              t,
-              pack,
-              tools: asArray(group?.tools),
-              busy: pack !== null && props.isPendingPack(asText(pack.id, '')),
-              allowUngroupedUnlock: props.allowUngroupedUnlock === true,
-              isPending: props.isPending,
-              onTogglePack: props.onTogglePack,
-              onEditPack: props.onEditPack,
-              onDeletePack: props.onDeletePack,
-              onTest: props.onTest,
-              onEdit: props.onEdit,
-              onDelete: props.onDelete,
-              onToggle: props.onToggle,
-            });
-          })));
+      return h('div', { className: 'cts-groups' },
+        groups.map((group, index) => {
+          const pack = isPlainObject(group?.pack) ? group.pack : null;
+          const key = pack !== null ? asText(pack.id, `pack-${index}`) : 'ungrouped';
+          return h(PackCard, {
+            key,
+            t,
+            pack,
+            tools: asArray(group?.tools),
+            busy: pack !== null && props.isPendingPack(asText(pack.id, '')),
+            allowUngroupedUnlock: props.allowUngroupedUnlock === true,
+            forceVisible: props.forceVisible,
+            getVisibilityError: props.getVisibilityError,
+            isPending: props.isPending,
+            onTogglePack: props.onTogglePack,
+            onEditPack: props.onEditPack,
+            onDeletePack: props.onDeletePack,
+            onTest: props.onTest,
+            onEdit: props.onEdit,
+            onDelete: props.onDelete,
+            onToggle: props.onToggle,
+            onPin: props.onPin,
+          });
+        }));
     }
 
     // #endregion
@@ -2356,7 +2511,7 @@ select.cts-input { cursor: pointer; }
       const t = props.t;
       const api = props.api;
       const alive = useAlive();
-      const [draft, setDraft] = React.useState(() => normalizeSettings(props?.settings));
+      const [draft, setDraft] = React.useState(() => normalizeGeneralSettings(props?.settings));
       const [saving, setSaving] = React.useState(false);
       const [error, setError] = React.useState('');
       const draftRef = React.useRef(draft);
@@ -2375,7 +2530,7 @@ select.cts-input { cursor: pointer; }
           const body = await api.saveSettings(draftRef.current);
           if (!alive.current) return;
           const next = isPlainObject(body) && isPlainObject(body.settings) ? body.settings : draftRef.current;
-          if (typeof props.onSaved === 'function') props.onSaved(normalizeSettings(next));
+          if (typeof props.onSaved === 'function') props.onSaved(normalizeGeneralSettings(next));
         } catch (caught) {
           if (alive.current) setError(fmt(t, 'settings.error', { message: errorText(caught) }));
         } finally {
@@ -2390,13 +2545,14 @@ select.cts-input { cursor: pointer; }
         ['approveUpdate', 'settings.approveUpdate', 'settings.approveUpdateHint'],
         ['approveDelete', 'settings.approveDelete', 'settings.approveDeleteHint'],
       ];
+      const pythonVersion = asText(props.pythonVersion, '');
+      const storePath = asText(props.storePath, '');
 
       return h(Dialog, {
         t,
         title: t('settings.title'),
-        description: t('settings.desc'),
         width: 'narrow',
-        onClose: props.onClose,
+        onClose: () => { if (!saving) props.onClose(); },
         footer: [
           h('button', {
             key: 'cancel',
@@ -2426,7 +2582,12 @@ select.cts-input { cursor: pointer; }
               disabled: saving,
               onChange: (next) => setFlag(key, next),
             })))),
-        error !== '' ? h('div', { className: 'cts-alert', role: 'alert' }, error) : null));
+        h('p', { className: 'cts-hint' }, t('settings.approvalNote')),
+        error !== '' ? h('div', { className: 'cts-alert', role: 'alert' }, error) : null,
+        storePath || pythonVersion ? h('div', { className: 'cts-settingsInfo' },
+          storePath ? h('span', { className: 'cts-settingsInfoItem' }, t('footnote.store'), ' ',
+            h('code', { className: 'cts-codeText' }, storePath)) : null,
+          pythonVersion ? h('span', { className: 'cts-settingsInfoItem' }, fmt(t, 'python.ready', { version: pythonVersion })) : null) : null));
     }
 
     // #endregion
@@ -2440,15 +2601,26 @@ select.cts-input { cursor: pointer; }
       approveUpdate: false,
       approveDelete: true,
     };
+    const DEFAULT_FORCE_VISIBLE_PAGES = { custom: false, plugins: true, builtin: true, mcp: true };
+    const CATALOG_TABS = Object.keys(DEFAULT_FORCE_VISIBLE_PAGES);
 
     /** Coerce untrusted settings JSON into the five booleans. */
-    function normalizeSettings(value) {
+    function normalizeGeneralSettings(value) {
       const source = isPlainObject(value) ? value : {};
       const out = {};
-      for (const key of ['unlockMode', 'allowUngroupedUnlock', 'approveCreate', 'approveUpdate', 'approveDelete']) {
+      for (const key of Object.keys(DEFAULT_SETTINGS)) {
         out[key] = typeof source[key] === 'boolean' ? source[key] : DEFAULT_SETTINGS[key];
       }
       return out;
+    }
+
+    function normalizeSettings(value) {
+      const pages = isPlainObject(value?.forceVisiblePages) ? value.forceVisiblePages : {};
+      return {
+        ...normalizeGeneralSettings(value),
+        forceVisiblePages: Object.fromEntries(CATALOG_TABS.map((key) => [key,
+          typeof pages[key] === 'boolean' ? pages[key] : DEFAULT_FORCE_VISIBLE_PAGES[key]])),
+      };
     }
 
     /** Normalize the list payload; never throw on odd JSON. */
@@ -2464,7 +2636,7 @@ select.cts-input { cursor: pointer; }
       return { tools, packs, python, paths, pythonReady, settings: normalizeSettings(source.settings) };
     }
 
-    const EMPTY_SNAPSHOT = { tools: [], packs: [], python: {}, paths: {}, pythonReady: true, settings: DEFAULT_SETTINGS };
+    const EMPTY_SNAPSHOT = { tools: [], packs: [], python: {}, paths: {}, pythonReady: true, settings: normalizeSettings() };
 
     /**
      * Split tools into one group per pack plus the ungrouped remainder.
@@ -2489,6 +2661,137 @@ select.cts-input { cursor: pointer; }
       return groups;
     }
 
+    const PROTECTED_TOOLS = new Set(['run_code', 'custom_tool_manage', 'custom_tool_unlock']);
+
+    function supportsVisibility(name) {
+      return typeof name === 'string' && name.trim() !== '' && !PROTECTED_TOOLS.has(name);
+    }
+
+    function isVisibility(value) {
+      return isPlainObject(value) && typeof value.id === 'string' && value.id.trim() !== ''
+        && typeof value.enabled === 'boolean' && typeof value.alwaysVisible === 'boolean';
+    }
+
+    function catalogRowVisibility(row) {
+      return supportsVisibility(row?.name) && isVisibility(row?.visibility) ? row.visibility : null;
+    }
+
+    function updateCatalogVisibility(catalog, page, visibility) {
+      if (!catalog) return catalog;
+      const updateRows = (rows) => asArray(rows).map((row) =>
+        catalogRowVisibility(row)?.id === visibility.id ? { ...row, visibility } : row);
+      return {
+        ...catalog,
+        [page]: page === 'builtin' ? updateRows(catalog.builtin)
+          : asArray(catalog[page]).map((group) => ({ ...group, tools: updateRows(group.tools) })),
+      };
+    }
+
+    // Functional groups adapted from Cplay00/dsh-diffusion-preset's MIT-licensed
+    // catalog-builder.js (f1cb54f7). These exact names label confirmed built-ins;
+    // they never infer provenance, import the preset, or mount tools.
+    const BUILTIN_CATEGORIES = [
+      ['file', 'read write edit apply_patch str_replace_editor working_directory'],
+      ['file-search', 'glob grep lsp'],
+      ['terminal', 'bash win_bash pwsh persistent_bash persistent_pwsh user_terminal_list user_terminal_read terminal_open terminal_send terminal_read terminal_signal terminal_close terminal_list'],
+      ['web-search', 'web_search web_fetch'],
+      ['subagent', 'subagent subagent_fork subagent_oar send_message interrupt_agent list_agents list_subagent_models'],
+      ['team', 'spawn_teammate wait_agent team_task_create team_task_get team_task_list team_task_update'],
+      ['workflow', 'workflow ralph'],
+      ['skill', 'skill load_workspace_dependencies'],
+      ['task', 'todo_write ask_user_question exit_plan_mode propose_action'],
+      ['goal', 'create_goal get_goal update_goal'],
+      ['job', 'job_output job_list job_kill'],
+      ['schedule', 'schedule_create schedule_list schedule_view schedule_edit schedule_update schedule_delete'],
+      ['office', 'office_convert office_recalculate office_render document_convert document_recalculate document_render'],
+      ['image', 'read_image'],
+      ['artifact', 'present'],
+      ['dev', 'create_worktree enter_worktree exit_worktree cordis_inspect cordis_inspect_list cordis_inspect_query'],
+      ['exec-host', 'list_host change_host'],
+      ['session-control', 'session_send_message'],
+      ['session', 'session_search session_trace session_event_search session_event_read session_event_trace'],
+      ['resources', 'list_mcp_resources list_mcp_resource_templates read_mcp_resource'],
+      ['code', 'run_code'],
+      ['other', ''],
+    ];
+    const builtinCategoryOf = new Map(BUILTIN_CATEGORIES.flatMap(([id, names]) =>
+      names ? names.split(' ').map((name) => [name, id]) : []));
+
+    function BuiltinCatalogCards({ t, rows, controls }) {
+      const byCategory = new Map(BUILTIN_CATEGORIES.map(([id]) => [id, []]));
+      for (const row of rows) byCategory.get(builtinCategoryOf.get(row?.name) ?? 'other').push(row);
+      const nonempty = [...byCategory].filter(([, members]) => members.length > 0);
+      return nonempty.map(([id, members], index) => h(CatalogCard, {
+        key: id, t, label: t(`catalog.category.${id}`), rows: members, controls,
+        collapsible: nonempty.length > 1, initiallyOpen: index === 0,
+      }));
+    }
+
+    function CatalogToolRow({ t, row, controls }) {
+      const name = asText(row?.name, t('row.untitled'));
+      const visibility = controls ? catalogRowVisibility(row) : null;
+      const busy = visibility !== null && controls.isPending(visibility.id);
+      return h(ToolListRow, {
+        name, description: asText(row?.description, ''), disabled: visibility?.enabled === false, busy,
+        heading: visibility?.enabled === false ? h('span', { className: 'cts-badge cts-badgeOff' }, t('row.badge.disabled')) : null,
+        detail: visibility ? h(VisibilityError, { t, error: controls.getError(visibility.id) }) : null,
+        actions: visibility ? h(ToolControls, {
+          t, name, enabled: visibility.enabled, disabled: busy, page: controls.forceVisible,
+          toggleLabel: fmt(t, 'row.toggle', { name }), onToggle: (enabled) => controls.onChange(visibility.id, { enabled }),
+          pin: { checked: visibility.alwaysVisible, onChange: (alwaysVisible) => controls.onChange(visibility.id, { alwaysVisible }) },
+        }) : null,
+      });
+    }
+
+    function CatalogCard({ t, label, rows, collapsible, initiallyOpen, controls }) {
+      return h(GroupCard, {
+        t, label, count: rows.length, collapsible, initiallyOpen, emptyKey: 'catalog.empty',
+        rows: rows.map((row, index) =>
+          h(CatalogToolRow, { key: controls ? catalogRowVisibility(row)?.id ?? index : index, t, row, controls })),
+      });
+    }
+
+    function CatalogPanel({ t, tab, state, onRetry, controls, visibility }) {
+      const error = state.error ? h(ErrorState, {
+        t, textKey: state.catalog ? 'catalog.stale' : 'catalog.error', message: state.error, onRetry,
+      }) : null;
+      if (!state.catalog) return h(React.Fragment, null,
+        h(ListHeading, { t, visibility }), error || h(LoadingState, { t }));
+      const { catalog } = state;
+      const groups = asArray(catalog.plugins);
+      const unknown = asArray(catalog.unknown);
+      const builtin = asArray(catalog.builtin);
+      const isBuiltin = tab === 'builtin';
+      const isMcp = tab === 'mcp';
+      const mcp = asArray(catalog.mcp);
+      const mcpAvailable = catalog.mcpAvailable === true;
+      const total = isBuiltin ? builtin.length : (isMcp ? mcp : groups)
+        .reduce((sum, entry) => sum + asArray(entry.tools).length, isMcp ? 0 : unknown.length);
+      const emptyKey = isMcp
+        ? !mcpAvailable ? 'catalog.mcpUnavailable' : !mcp.length ? 'catalog.mcpEmpty' : null
+        : !total ? 'catalog.empty' : null;
+      return h(React.Fragment, null,
+        h(ListHeading, { t, visibility, count: isMcp && !mcpAvailable ? undefined : total,
+          unknown: tab === 'plugins' ? unknown.length : 0, partial: catalog.partial !== false }),
+        error,
+        emptyKey ? h(EmptyState, { t, titleKey: emptyKey }) : h('div', { className: 'cts-groups' }, isBuiltin
+          ? h(BuiltinCatalogCards, { t, rows: builtin, controls })
+          : isMcp
+          ? mcp.map((entry, index) => h(CatalogCard, {
+            key: entry.id, t, label: entry.title || entry.id, rows: asArray(entry.tools), controls,
+            collapsible: mcp.length > 1, initiallyOpen: index === 0,
+          }))
+          : h(React.Fragment, null,
+            groups.map((entry, index) => h(CatalogCard, {
+              key: `plugin:${entry.id}`, t, label: entry.title || entry.id, rows: asArray(entry.tools), controls,
+              collapsible: groups.length > 1 || unknown.length > 0, initiallyOpen: index === 0,
+            })),
+            unknown.length ? h(CatalogCard, {
+              key: 'unknown', t, label: t('catalog.unknown'), rows: unknown,
+              collapsible: groups.length > 0,
+            }) : null)));
+    }
+
     function StudioPage(props) {
       const locale = props?.locale;
       const api = props?.api;
@@ -2507,13 +2810,47 @@ select.cts-input { cursor: pointer; }
       const [packEditor, setPackEditor] = React.useState(null);
       const [deletingPack, setDeletingPack] = React.useState(null);
       const [settingsOpen, setSettingsOpen] = React.useState(false);
-      const [pending, setPending] = React.useState([]);
-      const pendingRef = React.useRef([]);
+      const [pending, setPending] = React.useState(new Set());
+      const pendingRef = React.useRef(new Set());
       const [pendingPacks, setPendingPacks] = React.useState([]);
       const pendingPacksRef = React.useRef([]);
+      const [rowErrors, setRowErrors] = React.useState({});
+      const [pageErrors, setPageErrors] = React.useState({});
+      const [pendingPage, setPendingPage] = React.useState('');
+      const pendingPageRef = React.useRef('');
       const [refreshing, setRefreshing] = React.useState(false);
+      const [tab, setTab] = React.useState('custom');
+      const [catalogState, setCatalogState] = React.useState({ catalog: null, error: '', loading: false });
+      const [scan, setScan] = React.useState(0);
+      const tabsId = React.useId();
+      const tabsRef = React.useRef(null);
       const sequenceRef = React.useRef(0);
+      const listRevisionRef = React.useRef(0);
+      const catalogRevisionRef = React.useRef(0);
       const alive = useAlive();
+      const rowKey = (page, id) => JSON.stringify([page, id]);
+
+      const wantsCatalog = tab !== 'custom';
+      React.useEffect(() => {
+        if (!wantsCatalog || !api) return;
+        const controller = new AbortController();
+        setCatalogState((prev) => ({ ...prev, error: '', loading: true }));
+        const read = async () => {
+          while (!controller.signal.aborted) {
+            const revision = catalogRevisionRef.current;
+            const catalog = await api.catalog(controller.signal);
+            if (controller.signal.aborted) return;
+            // A GET begun before a write landed may return the old row.
+            if (revision !== catalogRevisionRef.current) continue;
+            setCatalogState({ catalog, error: '', loading: false });
+            return;
+          }
+        };
+        read().catch((error) => {
+          if (!controller.signal.aborted) setCatalogState((prev) => ({ ...prev, error: errorText(error), loading: false }));
+        });
+        return () => controller.abort();
+      }, [api, wantsCatalog, scan]);
 
       const load = React.useCallback(async (mode) => {
         if (api === null || api === undefined) return;
@@ -2524,10 +2861,15 @@ select.cts-input { cursor: pointer; }
         if (isRefresh) setRefreshing(true);
         else setPhase('loading');
         try {
-          const body = await api.list();
-          if (!alive.current || sequenceRef.current !== seq) return;
-          setSnapshot(normalizeListPayload(body));
-          setPhase('ready');
+          while (alive.current && sequenceRef.current === seq) {
+            const revision = listRevisionRef.current;
+            const body = await api.list();
+            if (!alive.current || sequenceRef.current !== seq) return;
+            if (revision !== listRevisionRef.current) continue;
+            setSnapshot(normalizeListPayload(body));
+            setPhase('ready');
+            return;
+          }
         } catch (error) {
           if (!alive.current || sequenceRef.current !== seq) return;
           const message = errorText(error);
@@ -2550,6 +2892,7 @@ select.cts-input { cursor: pointer; }
         if (!isPlainObject(tool)) return;
         const id = asText(tool.id, '');
         if (id === '') return;
+        listRevisionRef.current += 1;
         setSnapshot((prev) => {
           const tools = prev.tools.slice();
           let index = -1;
@@ -2565,24 +2908,68 @@ select.cts-input { cursor: pointer; }
         });
       }, []);
 
-      const toggleTool = async (record) => {
-        const id = isPlainObject(record) ? asText(record.id, '') : '';
-        if (id === '' || pendingRef.current.indexOf(id) >= 0) return;
-        const nextEnabled = record.enabled === false;
-        pendingRef.current = pendingRef.current.concat(id);
-        setPending(pendingRef.current);
-        setNotice(null);
+      const changeRow = async (page, id, patch, packId) => {
+        const key = rowKey(page, id);
+        if (id === '' || pendingRef.current.has(key) || pendingPacksRef.current.includes(packId)) return;
+        const custom = page === 'custom';
+        const nativeToggle = custom && typeof patch.enabled === 'boolean';
+        pendingRef.current.add(key);
+        setPending(new Set(pendingRef.current));
+        setRowErrors((prev) => ({ ...prev, [key]: undefined }));
+        if (nativeToggle) setNotice(null);
         try {
-          const body = await api.setEnabled(id, nextEnabled);
+          const body = await (nativeToggle ? api.setEnabled(id, patch.enabled) : api.saveVisibility(page, id, patch));
           if (!alive.current) return;
-          if (isPlainObject(body) && isPlainObject(body.tool)) upsertTool(body.tool);
+          if (nativeToggle) {
+            if (body?.tool?.id === id) upsertTool(body.tool);
+          } else if (custom) {
+            if (body?.tool?.id !== id || typeof body.tool.alwaysVisible !== 'boolean') {
+              throw new Error(tRef.current('visibility.invalidResponse'));
+            }
+            // Only this flag was changed; preserve any unrelated row edits.
+            listRevisionRef.current += 1;
+            setSnapshot((prev) => ({ ...prev, tools: prev.tools.map((tool) => tool?.id === id
+              ? { ...tool, alwaysVisible: body.tool.alwaysVisible } : tool) }));
+          } else {
+            const visibility = body?.visibility;
+            if (!isVisibility(visibility) || visibility.id !== id) throw new Error(tRef.current('visibility.invalidResponse'));
+            catalogRevisionRef.current += 1;
+            setCatalogState((prev) => ({ ...prev, catalog: updateCatalogVisibility(prev.catalog, page, visibility) }));
+          }
         } catch (error) {
           if (alive.current) {
-            setNotice({ kind: 'error', text: fmt(tRef.current, 'notice.toggleFailed', { message: errorText(error) }) });
+            const message = errorText(error);
+            if (nativeToggle) setNotice({ kind: 'error', text: fmt(tRef.current, 'notice.toggleFailed', { message }) });
+            else setRowErrors((prev) => ({ ...prev, [key]: message }));
           }
         } finally {
-          pendingRef.current = pendingRef.current.filter((entry) => entry !== id);
-          if (alive.current) setPending(pendingRef.current);
+          pendingRef.current.delete(key);
+          if (alive.current) setPending(new Set(pendingRef.current));
+        }
+      };
+
+      const toggleTool = (record) => changeRow('custom', asText(record?.id, ''), { enabled: record?.enabled === false }, record?.packId);
+      const pinTool = (record, alwaysVisible) => changeRow('custom', asText(record?.id, ''), { alwaysVisible }, record?.packId);
+
+      const changePage = async (page, checked) => {
+        if (phase !== 'ready' || settingsOpen || pendingPageRef.current) return;
+        pendingPageRef.current = page;
+        setPendingPage(page);
+        setPageErrors((prev) => ({ ...prev, [page]: undefined }));
+        try {
+          const body = await api.saveSettings({ forceVisiblePages: { [page]: checked } });
+          if (!alive.current) return;
+          const saved = body?.settings?.forceVisiblePages?.[page];
+          if (typeof saved !== 'boolean') throw new Error(tRef.current('visibility.invalidResponse'));
+          listRevisionRef.current += 1;
+          setSnapshot((prev) => ({ ...prev, settings: {
+            ...prev.settings, forceVisiblePages: { ...prev.settings.forceVisiblePages, [page]: saved },
+          } }));
+        } catch (error) {
+          if (alive.current) setPageErrors((prev) => ({ ...prev, [page]: errorText(error) }));
+        } finally {
+          pendingPageRef.current = '';
+          if (alive.current) setPendingPage('');
         }
       };
 
@@ -2592,6 +2979,7 @@ select.cts-input { cursor: pointer; }
       };
 
       const handleDeleted = (id, record) => {
+        listRevisionRef.current += 1;
         setSnapshot((prev) => ({
           ...prev,
           tools: prev.tools.filter((item) => !isPlainObject(item) || item.id !== id),
@@ -2604,6 +2992,7 @@ select.cts-input { cursor: pointer; }
         if (!isPlainObject(pack)) return;
         const id = asText(pack.id, '');
         if (id === '') return;
+        listRevisionRef.current += 1;
         setSnapshot((prev) => {
           const packs = prev.packs.slice();
           let index = -1;
@@ -2623,6 +3012,7 @@ select.cts-input { cursor: pointer; }
       const togglePack = async (pack, nextEnabled) => {
         const id = isPlainObject(pack) ? asText(pack.id, '') : '';
         if (id === '' || pendingPacksRef.current.indexOf(id) >= 0) return;
+        if (snapshot.tools.some((record) => record?.packId === id && pendingRef.current.has(rowKey('custom', record.id)))) return;
         pendingPacksRef.current = pendingPacksRef.current.concat(id);
         setPendingPacks(pendingPacksRef.current);
         setNotice(null);
@@ -2650,6 +3040,7 @@ select.cts-input { cursor: pointer; }
       const handlePackDeleted = (pack, body) => {
         const id = asText(pack?.id, '');
         const detached = asArray(isPlainObject(body) ? body.tools : []).filter(isPlainObject);
+        listRevisionRef.current += 1;
         setSnapshot((prev) => {
           const tools = prev.tools.map((tool) => {
             const match = detached.find((entry) => asText(entry?.id, '') === asText(tool?.id, ''));
@@ -2661,7 +3052,7 @@ select.cts-input { cursor: pointer; }
         setNotice({ kind: 'success', text: fmt(tRef.current, 'notice.packDeleted', { name }) });
       };
 
-      const isPending = (id) => id !== '' && pending.indexOf(id) >= 0;
+      const isPending = (id) => pending.has(rowKey('custom', id));
       const isPendingPack = (id) => id !== '' && pendingPacks.indexOf(id) >= 0;
 
       const groups = groupTools(snapshot.tools, snapshot.packs);
@@ -2672,12 +3063,14 @@ select.cts-input { cursor: pointer; }
       } else if (phase === 'error') {
         body = h(ErrorState, { t, message: loadError, onRetry: () => load('initial') });
       } else if (snapshot.tools.length === 0 && snapshot.packs.length === 0) {
-        body = h(EmptyState, { t, onCreate: () => setEditor({ record: null }) });
+        body = h(EmptyState, { t, titleKey: 'list.empty.title', onCreate: () => setEditor({ record: null }) });
       } else {
         body = h(ToolList, {
           t,
           groups,
           allowUngroupedUnlock: snapshot.settings.allowUngroupedUnlock === true,
+          forceVisible: snapshot.settings.forceVisiblePages.custom,
+          getVisibilityError: (id) => rowErrors[rowKey('custom', id)],
           isPending,
           isPendingPack,
           onTogglePack: togglePack,
@@ -2687,13 +3080,30 @@ select.cts-input { cursor: pointer; }
           onEdit: (record) => setEditor({ record }),
           onDelete: (record) => setDeleting(record),
           onToggle: toggleTool,
+          onPin: pinTool,
         });
       }
 
       const pythonError = asText(snapshot.python.error, '');
       const pythonVersion = asText(snapshot.python.version, '');
       const storePath = asText(snapshot.paths.store, '');
-      const showWarning = phase === 'ready' && snapshot.pythonReady === false;
+      const showWarning = !wantsCatalog && phase === 'ready' && snapshot.pythonReady === false;
+      const refresh = () => {
+        if (wantsCatalog) {
+          setScan((value) => value + 1);
+          if (phase === 'error') load('initial');
+        } else load('refresh');
+      };
+      const refreshBusy = wantsCatalog ? catalogState.loading : refreshing || phase === 'loading';
+      const handleTabKey = (event) => {
+        const current = CATALOG_TABS.indexOf(tab);
+        const count = CATALOG_TABS.length;
+        const next = ({ ArrowLeft: (current + count - 1) % count, ArrowRight: (current + 1) % count, Home: 0, End: count - 1 })[event.key];
+        if (typeof next !== 'number') return;
+        event.preventDefault();
+        setTab(CATALOG_TABS[next]);
+        tabsRef.current?.children[next]?.focus();
+      };
 
       return h(React.Fragment, null,
         h('style', null, CSS),
@@ -2701,31 +3111,36 @@ select.cts-input { cursor: pointer; }
           h('div', { className: 'cts-scroll' },
             h('div', { className: 'cts-inner' },
               h('div', { className: 'cts-header' },
-                h('div', { className: 'cts-heading' },
-                  h('h1', { className: 'cts-title' }, t('page.title')),
-                  h('p', { className: 'cts-subtitle' }, t('page.subtitle'))),
+                h('h1', { className: 'cts-title' }, t('page.title')),
                 h('div', { className: 'cts-headerActions' },
                   h('button', {
                     type: 'button',
                     className: 'cts-ghost',
-                    onClick: () => setSettingsOpen(true),
+                    disabled: phase !== 'ready' || pendingPage !== '',
+                    onClick: () => { if (!pendingPageRef.current) setSettingsOpen(true); },
                   }, h(GearGlyph), t('settings.button')),
                   h('button', {
                     type: 'button',
                     className: 'cts-ghost',
-                    onClick: () => load('refresh'),
-                    disabled: refreshing || phase === 'loading',
-                  }, refreshing ? t('page.refreshing') : t('page.refresh')),
-                  h('button', {
+                    onClick: refresh,
+                    disabled: refreshBusy,
+                  }, refreshBusy ? t('page.refreshing') : t('page.refresh')),
+                  !wantsCatalog ? h('button', {
                     type: 'button',
                     className: 'cts-ghost',
                     onClick: () => setPackEditor({ pack: null }),
-                  }, t('page.createPack')),
-                  h('button', {
+                  }, t('page.createPack')) : null,
+                  !wantsCatalog ? h('button', {
                     type: 'button',
                     className: 'cts-primary',
                     onClick: () => setEditor({ record: null }),
-                  }, t('page.create')))),
+                  }, t('page.create')) : null)),
+              h('div', { className: 'cts-catalogTabs', role: 'tablist', 'aria-label': t('catalog.tabs'), ref: tabsRef, onKeyDown: handleTabKey },
+                CATALOG_TABS.map((key) => h('button', {
+                  key, type: 'button', role: 'tab', className: 'cts-catalogTab', id: `${tabsId}-${key}`,
+                  'aria-selected': tab === key, 'aria-controls': `${tabsId}-panel-${key}`,
+                  tabIndex: tab === key ? 0 : -1, onClick: () => setTab(key),
+                }, t(`catalog.${key}`)))),
               showWarning
                 ? h('div', { className: 'cts-warn', role: 'status' },
                   h('span', { className: 'cts-warnIcon', 'aria-hidden': 'true' }, h(WarnGlyph)),
@@ -2749,19 +3164,28 @@ select.cts-input { cursor: pointer; }
                     'aria-label': t('notice.dismiss'),
                   }, h(CloseGlyph)))
                 : null,
-              body,
-              phase === 'ready'
-                ? h('div', { className: 'cts-footnote' },
-                  storePath !== ''
-                    ? h('span', { className: 'cts-footnoteItem' },
-                      t('footnote.store'),
-                      ' ',
-                      h('code', { className: 'cts-codeText' }, storePath))
-                    : null,
-                  pythonVersion !== ''
-                    ? h('span', { className: 'cts-footnoteItem' }, fmt(t, 'python.ready', { version: pythonVersion }))
-                    : null)
-                : null)),
+              CATALOG_TABS.map((key) => {
+                const visibility = {
+                  checked: snapshot.settings.forceVisiblePages[key],
+                  disabled: phase !== 'ready' || pendingPage !== '' || settingsOpen,
+                  saving: pendingPage === key, error: pageErrors[key],
+                  onChange: (checked) => changePage(key, checked),
+                };
+                return h('section', {
+                  key, hidden: tab !== key, className: 'cts-catalogPanel', role: 'tabpanel',
+                  id: `${tabsId}-panel-${key}`, 'aria-labelledby': `${tabsId}-${key}`, tabIndex: tab === key ? 0 : -1,
+                }, key === 'custom'
+                  ? h(React.Fragment, null, h(ListHeading, { t, count: phase === 'ready' ? snapshot.tools.length : undefined, visibility }), body)
+                  : h(CatalogPanel, {
+                    t, tab: key, state: catalogState, onRetry: refresh, visibility,
+                    controls: {
+                      forceVisible: visibility.checked,
+                      isPending: (id) => pending.has(rowKey(key, id)),
+                      getError: (id) => rowErrors[rowKey(key, id)],
+                      onChange: (id, patch) => changeRow(key, id, patch),
+                    },
+                  }));
+              }))),
         editor !== null
           ? h(EditorDialog, {
             t,
@@ -2819,9 +3243,12 @@ select.cts-input { cursor: pointer; }
           ? h(SettingsDialog, {
             t,
             api,
-            settings: snapshot.settings,
-            onSaved: (next) => {
-              setSnapshot((prev) => ({ ...prev, settings: normalizeSettings(next) }));
+            pythonVersion,
+            storePath,
+             settings: snapshot.settings,
+             onSaved: (next) => {
+               listRevisionRef.current += 1;
+               setSnapshot((prev) => ({ ...prev, settings: { ...prev.settings, ...next } }));
               setSettingsOpen(false);
               setNotice({ kind: 'success', text: t('settings.saved') });
             },
@@ -2897,6 +3324,7 @@ select.cts-input { cursor: pointer; }
       __test: {
         SettingsDialog,
         StudioPage,
+        CatalogPanel,
         ToolList,
         PackCard,
         EditorDialog,

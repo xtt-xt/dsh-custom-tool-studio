@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Custom Tool Studio",
-    "description": "Author Python tools in a Web page or through agent tools. Saved tools register as real DSH tools; tools marked dangerous require built-in approval before every execution."
+    "title": "Tool center",
+    "description": "Manage visibility for supported custom, plugin, built-in, and MCP tools, and create or edit custom Python tools. Host restrictions and approvals still apply."
   }
 }

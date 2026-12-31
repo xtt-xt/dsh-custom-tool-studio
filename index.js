@@ -25,6 +25,9 @@ import { createAccessController } from './lib/access.js'
 import { makeRoutes } from './lib/routes.js'
 import { makePreExecuteListener } from './lib/gate.js'
 import { mountDshGo } from './lib/dshgo.js'
+import { loadHostPtcRegistry, readManagedMcpOwners, readToolCatalog } from './lib/catalog.js'
+import { toolProvenance } from './lib/provenance.js'
+import { EXTERNAL_PAGES, externalVisibility } from './lib/visibility.js'
 
 /** Cordis plugin name (log/loader identity, not a tool name). */
 export const name = 'custom-tool-studio'
@@ -69,6 +72,13 @@ function mount(ctx) {
   const rootDir = resolveRootDir()
   const store = createStore(rootDir)
   const registered = new Map()
+  const studioDefinitions = new Set()
+  let ptcRegistry
+  let externalEntries = []
+  let inventoryQueue = Promise.resolve()
+  let refreshQueued = false
+  let inventoryDirty = false
+  let disposed = false
   const registrationErrors = new Map()
   let dangerousNames = new Set()
 
@@ -91,7 +101,7 @@ function mount(ctx) {
   /** Per-conversation visibility controller (unlock mode). Null = unavailable. */
   let access = null
   try {
-    access = createAccessController({ ctx, store, registered, logger: ctx.logger })
+    access = createAccessController({ ctx, store, registered, logger: ctx.logger, externalEntries: () => externalEntries })
   } catch (error) {
     try {
       ctx.logger?.warn?.(`[custom-tool-studio] unlock controller unavailable: ${error instanceof Error ? error.message : String(error)}`)
@@ -154,7 +164,7 @@ function mount(ctx) {
           throw new Error(`工具名 "${definition.name}" 已被现有工具占用（内置工具或其他插件），请换一个名字`)
         }
         const dispose = ctx.tools.register(definition)
-        registered.set(record.id, { name: record.name, updatedAt: record.updatedAt, dispose })
+        registered.set(record.id, { name: record.name, updatedAt: record.updatedAt, dispose, definition })
         registrationErrors.delete(record.id)
         if (record.dangerous === true) nextDangerous.add(record.name)
       } catch (error) {
@@ -202,6 +212,56 @@ function mount(ctx) {
     return pack
   }
 
+  const refreshInventory = () => {
+    const reading = inventoryQueue.then(async () => {
+      if (disposed) return
+      let raw
+      let manager
+      try { raw = ctx.get?.('tools') } catch { /* metadata unavailable */ }
+      try { manager = ctx.get?.('mcpManager') } catch { /* optional host service */ }
+      if (typeof raw?.selectBaseRoot === 'function') ptcRegistry ??= loadHostPtcRegistry(process.env.DSH_INSTALL_DIR)
+      const [PtcRegistry, mcpOwners] = await Promise.all([ptcRegistry, readManagedMcpOwners(manager)])
+      if (disposed) return
+      const entries = []
+      const rules = store.visibilityRules()
+      const result = readToolCatalog({
+        raw, registry: ctx.tools, PtcRegistry, mcpOwners,
+        custom: new Set([...registered.values()].map(({ definition }) => definition)),
+        studio: studioDefinitions, provenance: toolProvenance(raw),
+        onControllable(entry, row) {
+          entries.push(entry)
+          row.visibility = externalVisibility(entry, rules)
+        },
+      })
+      const key = (list) => list.map(({ id }) => id).sort().join(',')
+      const changed = key(entries) !== key(externalEntries)
+      externalEntries = entries
+      if (changed) access?.reconcileAll()
+      return result
+    })
+    inventoryQueue = reading.catch(() => {})
+    return reading
+  }
+
+  // The host emits synchronously while mutating registrations; read the settled
+  // catalog afterwards, and coalesce bursts (including our own mask updates).
+  const scheduleInventory = () => {
+    if (disposed) return
+    inventoryDirty = true
+    if (refreshQueued) return
+    refreshQueued = true
+    void Promise.resolve().then(async () => {
+      while (!disposed && inventoryDirty) {
+        inventoryDirty = false
+        await refreshInventory()
+      }
+    }).catch((error) => {
+      try { ctx.logger?.warn?.(`[custom-tool-studio] inventory refresh failed: ${error.message}`) } catch { /* no-op */ }
+    }).finally(() => {
+      refreshQueued = false
+    })
+  }
+
   const engine = {
     paths: store.paths,
     pythonInfo() {
@@ -210,6 +270,32 @@ function mount(ctx) {
     },
     list() {
       return store.list().map(decorate)
+    },
+    async catalog() {
+      return refreshInventory()
+    },
+    async setVisibility(input) {
+      const { page, id, enabled, alwaysVisible } = input ?? {}
+      if (typeof id !== 'string' || !id) throw new Error('缺少工具标识')
+      if (page === 'custom') {
+        if (typeof alwaysVisible !== 'boolean' || enabled !== undefined) throw new Error('无效的强制显示设置')
+        const tool = decorate(store.setAlwaysVisible(id, alwaysVisible))
+        access?.reconcileAll()
+        return { tool }
+      }
+      if (!EXTERNAL_PAGES.includes(page) || (enabled === undefined && alwaysVisible === undefined)
+        || (enabled !== undefined && typeof enabled !== 'boolean')
+        || (alwaysVisible !== undefined && typeof alwaysVisible !== 'boolean')) throw new Error('无效的工具可见性设置')
+      await refreshInventory()
+      if (disposed || !externalEntries.some((entry) => entry.page === page && entry.id === id)) {
+        throw new Error('工具不存在或当前无法控制')
+      }
+      const visibility = store.setExternalVisibility(id, {
+        ...(enabled === undefined ? {} : { enabled }),
+        ...(alwaysVisible === undefined ? {} : { alwaysVisible }),
+      })
+      access?.reconcileAll()
+      return { visibility }
     },
     get(id) {
       return decorate(store.get(id))
@@ -308,10 +394,11 @@ function mount(ctx) {
   })
 
 
-  // 2. Publish the agent-facing management tool.
-  ctx.effect(() => {
-    const dispose = ctx.tools.register(buildManageTool(engine))
+  const registerStudioTool = (definition) => ctx.effect(() => {
+    const dispose = ctx.tools.register(definition)
+    studioDefinitions.add(definition)
     return () => {
+      studioDefinitions.delete(definition)
       try {
         dispose()
       } catch {
@@ -319,25 +406,43 @@ function mount(ctx) {
       }
     }
   })
+
+  // 2. Publish the agent-facing management tool.
+  registerStudioTool(buildManageTool(engine))
 
   // 3. Publish the per-conversation unlock tool and start the visibility
   //    controller. The controller is started only after both baseline tools
   //    exist, so no mask can ever hide them.
-  ctx.effect(() => {
-    const dispose = ctx.tools.register(buildUnlockTool(access, (exec) => (exec?.agent ?? currentAgent())))
-    return () => {
-      try {
-        dispose()
-      } catch {
-        /* ignore */
-      }
-    }
-  })
+  registerStudioTool(buildUnlockTool(access, (exec) => (exec?.agent ?? currentAgent()), refreshInventory))
 
   ctx.effect(() => {
     access?.start()
-    return () => access?.dispose()
+    scheduleInventory()
+    const off = ctx.on('tools/change', scheduleInventory)
+    return () => {
+      disposed = true
+      off?.()
+      access?.dispose()
+    }
   })
+
+  // A server can publish "connected" after tool registration, and changes in
+  // its included registry need not emit tools/change. Observe manager status
+  // without connecting, probing, or changing any configured server.
+  ctx.inject(['mcpManager'], (child) => child.effect(() => {
+    const stop = new AbortController()
+    const manager = child.get?.('mcpManager')
+    if (typeof manager?.watch === 'function') {
+      void (async () => {
+        for await (const _ of manager.watch(stop.signal)) scheduleInventory()
+      })().catch((error) => {
+        if (!stop.signal.aborted) {
+          try { ctx.logger?.warn?.(`[custom-tool-studio] MCP inventory watch failed: ${error.message}`) } catch { /* no-op */ }
+        }
+      })
+    }
+    return () => { stop.abort(); scheduleInventory() }
+  }))
 
   // 4. Mount the Web page routes.
   ctx.effect(() => {
@@ -363,10 +468,12 @@ function mount(ctx) {
       order: 1000,
       text: () => {
         try {
+          const settings = store.settings()
           return buildPackContextText({
-            settings: store.settings(),
+            settings,
             packs: store.listPacks(),
             records: store.list(),
+            hasExternalUnlocks: EXTERNAL_PAGES.some((page) => settings.forceVisiblePages?.[page] === false),
           })
         } catch {
           return ''

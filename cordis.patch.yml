@@ -1,8 +1,12 @@
 # Bundle patch for the custom tool studio.
 # Installed as a profile bundle layer (declared by package.json dsh.bundle.patch).
-# The single row owns both halves: the Host plugin (routes + dynamic tool
-# registration + dangerous-call approval gate) and, through package.json
-# `dsh.client`, the Web sidebar panel.
+# Cordis imports sibling entries concurrently. Require observer readiness on
+# the known host row so no dependent can register before we subscribe.
+- id: tools
+  name: '@deepseek-ai/dsh-tools'
+  inject: [customToolStudioProvenanceReady]
 - insert:
+    - id: custom-tool-studio-provenance
+      name: 'dsh-custom-tool-studio/provenance'
     - id: custom-tool-studio
       name: 'dsh-custom-tool-studio'
